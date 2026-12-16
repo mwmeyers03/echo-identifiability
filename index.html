@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What can the first 50 ms tell us?</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--sea:#5de7cf;--off:#b8c9d7;--edge:#30414f;--card:#101e28}
+body{margin:0;background:#09121b;color:#edf5fa;font:17px/1.66 system-ui,sans-serif}
+main{max-width:910px;width:88vw;margin:4vw auto 88px}
+header{display:flex;justify-content:space-between;border-bottom:1px solid var(--edge);padding:14px 0;gap:10px}
+header,small,label{font:13px/1.55 monospace;color:var(--sea)}
+h1,h2{letter-spacing:-.045em;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(42px,6vw,74px);max-width:800px;margin:48px 0 15px}
+h2{font-size:clamp(25px,4vw,34px);margin:42px 0 16px}
+p,li{color:var(--off);max-width:78ch}
+a{color:var(--sea);text-underline-offset:4px}
+code{color:#fff;overflow-wrap:anywhere}
+section{padding:clamp(16px,3vw,32px);border:1px solid var(--edge);border-radius:12px;background:var(--card)}
+nav,.controls{display:flex;flex-wrap:wrap;gap:16px}
+select{display:block;background:#0c151d;border:1px solid #516779;border-radius:5px;font:16px system-ui;color:#fff;padding:9px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;padding-top:20px}
+strong{display:block;font-size:28px;color:#fff}
+.metrics div{font-size:13px;color:var(--off)}
+figure{margin:22px 0}
+figcaption{font-size:14px;color:var(--off)}
+svg{width:100%;height:auto;overflow:visible}
+#note{margin:12px 0 0}
+@media(max-width:550px){main{width:91vw}header{font-size:11px}body{font-size:16px}.metrics{grid-template-columns:1fr 1fr}}
+</style>
+<script src="explorer.js"></script>
+</head>
+<body>
+<main>
+<header><span>ECHO IDENTIFIABILITY / 01</span><a href="README.md">Research index</a></header>
+<h1>What can the first 50 ms tell us?</h1>
+<p>Consider two filters. They sound identical for the first 800 samples at 16 kHz. One loses 60 dB in 0.299 seconds and the other takes 1.857 seconds. How good could any prediction be?</p>
+<small>Independent DSP study developed with Codex · Synthetic data · Unreviewed</small>
+<figure>
+<svg viewBox="0 0 780 230" id="echo" role="img" aria-label="Two trains of echoes start at equal levels then decay at different rates across two seconds."></svg>
+<figcaption>Each dot represents one repeat at 60 ms intervals. The shaded region spans the shared 50 ms measurement.</figcaption>
+</figure>
+<h2>One observation, two incompatible answers</h2>
+<p>Start with any nonzero pulse lasting at most 50 ms. Repeat every 60 ms, multiplying the amplitude by a factor <i>g</i> each time. The first repeat arrives too late to influence the opening measurement. Each cycle changes the level by 20 log₁₀(<i>g</i>) dB, so the line through its repeat levels reaches −60 dB at</p>
+<section><code>T(g) = −0.18 / log₁₀(g) seconds</code></section>
+<p>For gains between 0.25 and 0.80 the best worst-case answer is the midpoint of the two endpoint times, 1.078183 seconds. Any other answer moves farther from at least one endpoint. The resulting minimum worst-case error is <b>0.779210 seconds</b>. This is an exact limit for this feedback model. A real room can have many paths and frequency-dependent losses.</p>
+<h2>What if we wait for the next echo?</h2>
+<p>With known delay, measure through 110 ms. In noiseless data, divide any nonzero direct sample’s repeat by its original value. In noise, fit the two blocks together. At 0 dB head SNR, accounting for noise on both blocks reduced mean time error from 451.4 to 108.7 ms. At −10 dB, both fits lost to the constant midpoint. <a href="benchmark.csv">See 43,008 trials in 84 groups</a>.</p>
+<h2>Now hide the delay</h2>
+<p>We repeated the experiment with 33 possible delays from 60 to 70 ms at 3.2 kHz and varied the pulse shape. Change the pulse and noise setting below. Each point summarizes 512 independent trials. The two-arrival test deliberately breaks the model.</p>
+<section>
+<div class="controls"><label>Pulse<select id="kind"><option value="broadband">Broadband</option><option value="click">Click</option><option value="tone">Windowed tone</option><option value="two arrivals">Two arrivals</option></select></label>
+<label>Head SNR<select id="snr"><option>-10</option><option>-5</option><option selected>0</option><option>5</option><option>10</option><option>20</option><option>30</option></select></label></div>
+<figure>
+<svg viewBox="0 0 720 270" id="plot" role="img" aria-label="Exact delay and confidence coverage versus signal to noise ratio"></svg>
+<figcaption><span style="color:#5de7cf">● Exact delay</span> &nbsp; <span style="color:#ffb868">◆ Joint coverage</span> &nbsp; · &nbsp; Head SNR in dB</figcaption>
+</figure>
+<div aria-live="polite"><div class="metrics" id="metrics"></div><p id="note"></p></div>
+</section>
+<h2>How the confidence set works</h2>
+<p>For every candidate delay, slide a window across the second block. Call the measured head <i>x</i> and the aligned window <i>w</i>. Include all energy outside that window in the cost. After fitting the unknown pulse, the remaining cost is</p>
+<section><code>R = outside energy + ‖w − gx‖² / (1 + g²)</code></section>
+<p>At the true pair under independent Gaussian noise of known equal variance, the normalized residual is chi-squared with 192 degrees of freedom. Keep every pair below the 95th percentile. Multiplication by the positive denominator reduces this to a quadratic inequality in gain for each delay. In 10,752 matched trials, 10,193 sets contained the true pair.</p>
+<p>At 10 dB in the two-arrival test, all 512 sets were empty. A point estimate alone conceals that failure. Our model could still name a delay, but the data contradicted its assumptions.</p>
+<h2>Inspect the derivations</h2>
+<ol>
+<li><a href="docs/limits.md">Identifiability, exact error and adaptive sampling</a></li>
+<li><a href="docs/inference.md">Joint recovery and confidence sets</a></li>
+<li><a href="docs/experiments.md">Experiments and failure cases</a></li>
+<li><a href="docs/verification.md">Machine-checked lemmas and limits</a></li>
+</ol>
+<nav><a href="sweep.csv">Summary CSV</a><a href="trials.csv">Trial records</a><a href="echo.py">Python estimator</a><a href="verify.py">Proof checks</a></nav>
+<p>Motivated by <a href="https://doi.org/10.1186/s13636-024-00383-1">Deep room impulse response completion</a>. This study evaluates a synthetic model independently of that paper and of any coursework. No claim of research priority.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),mint='#5de7cf',gold='#ffb868';
+const label=(x,y,text,anchor='middle',color='#bfd0df')=>`<text x="${x}" y="${y}" fill="${color}" font-family="monospace" font-size="20" text-anchor="${anchor}">${text}</text>`;
+const line=(x,y,u,v,c='#31485a')=>`<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${c}" stroke-width="2"/>`;
+let echo='<rect x="85" width="16.5" y="16" height="174" fill="#304a5e"/>';
+for(let k=0;k<=3;k++)echo+=line(85,16+k*58,745,16+k*58)+label(75,23+k*58,-k*20+' dB','end');
+for(let k=0;k<=4;k++)echo+=label(85+k*165,222,k/2+' s');
+for(const [v,c] of [[.25,gold],[.8,mint]]){
+  for(let j=0;j<=33;j++){
+    const x=85+19.8*j,y=16-58*j*Math.log10(v);
+    if(y<=190)echo+=`<circle cx="${x}" cy="${y}" r="4.6" fill="${c}"/>`;
+  }
+  echo+=label(v===.25?220:586,v===.25?178:102,'g = '+v,'start',c)
+}
+$('echo').innerHTML=echo;
+function update(){
+ const rows=experiments.filter(r=>r.pulse===$('kind').value);
+ const at=rows.findIndex(r=>r.snr_db===Number($('snr').value)),row=rows[at];
+ const x=i=>90+i*97,y=v=>222-198*v,pct=v=>(100*v).toFixed(1)+'%';
+ let html=`<rect x="${x(at)-21}" y="10" width="42" height="223" fill="#24394a"/>`;
+ for(let i=0;i<=4;i++)html+=line(85,y(i/4),696,y(i/4))+label(72,y(i/4)+7,i*25+'%','end');
+ rows.forEach((r,i)=>html+=label(x(i),256,r.snr_db));
+ for(const [key,c] of [['exact_delay',mint],['joint_coverage',gold]])rows.forEach((r,i)=>{
+   if(i)html+=line(x(i-1),y(rows[i-1][key]),x(i),y(r[key]),c);
+   html+=key==='exact_delay'?`<circle cx="${x(i)}" cy="${y(r[key])}" r="6" fill="${c}"/>`:`<path transform="translate(${x(i)},${y(r[key])})" d="M-7 0L0 -7L7 0L0 7Z" fill="${c}"/>`
+ });
+ $('plot').innerHTML=html;
+ $('metrics').innerHTML=[['Exact delay',pct(row.exact_delay)],['Joint coverage',pct(row.joint_coverage)],['Empty sets',pct(row.empty)],['Mean error',Math.round(row.mae_ms)+' ms']].map(([k,v])=>`<div>${k}<strong>${v}</strong></div>`).join('');
+ $('note').textContent=row.median_width_ms===null?'All 512 sets rejected the single-echo model.':'Median time span among nonempty sets was '+Math.round(row.median_width_ms)+' ms. '+(row.pulse==='two arrivals'?'Coverage refers to the designated primary path.':'Coverage counts sets containing both true parameters.')
+}
+$('kind').onchange=$('snr').onchange=update;update();
+</script>
+</body></html>
