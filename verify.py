@@ -5,6 +5,7 @@ line of the paper. See docs/verification.md for the trust boundary.
 """
 
 from fractions import Fraction as F
+from math import comb
 from z3 import And, If, Ints, Not, Or, Reals, SolverFor, unsat
 
 
@@ -65,6 +66,31 @@ def algebra():
     refute("18 no second repeat in scanned window", [m>0, d>=D, D>0,
            n < 2*D], n < 2*d, "QF_LIA")
     refute("19 unique first arrival", [j>=0, d+j == D+j], d == D, "QF_LIA")
+    # r is the positive variance ratio, v the off-window energy, z the budget.
+    refute("20 weighted completion of squares", [],
+           (r+g*g)*(r*(x-p)**2+(y-g*p)**2)
+           == r*(y-g*x)**2+((r+g*g)*p-r*x-g*y)**2)
+    refute("21 weighted budget polynomial", [],
+           v*(r+g*g)+r*(w-2*g*t+g*g*u)-z*r*(r+g*g)
+           == ((u-z)*r+v)*g*g-2*r*t*g+(v+w-r*z)*r)
+    refute("22 variance normalization", [r>0],
+           (r*x-g*y)**2+(g*x+r*y)**2 == (r*r+g*g)*(x*x+y*y))
+
+
+def calibration_bounds():
+    """Exact rational checks of the three quantiles used in calibration.csv."""
+    from calibration import f_upper
+    for nu in (8,32,128):
+        a, b = 16, nu//2
+        n = a+b-1
+        def survival(t):
+            z = 32*t/(32*t+nu)
+            return sum(comb(n,k)*z**k*(1-z)**(n-k) for k in range(a))
+        estimate = F(f_upper(32,nu))
+        eps = F(1,10**10)
+        if not survival(estimate-eps) > F(1,20) > survival(estimate+eps):
+            raise ArithmeticError("F quantile check failed")
+        print(f"ENCLOSED F(32,{nu}) upper 5% threshold within 1e-10 of",float(estimate))
 
 
 def ln_bounds(x, terms=140):
@@ -101,3 +127,4 @@ def constants():
 if __name__ == "__main__":
     algebra()
     constants()
+    calibration_bounds()

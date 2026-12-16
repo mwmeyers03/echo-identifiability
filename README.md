@@ -11,7 +11,10 @@ This repository develops the obstruction, proves exactly which samples remove it
 | [1. Information limits](docs/limits.md) | Worst-case error, unseen energy, the first informative sample and optimal sampling even against adaptive policies |
 | [2. Noisy inversion](docs/inference.md) | Unknown waveform, unknown delay, every feasible gain interval and exact Gaussian coverage under the model |
 | [3. Experiments](docs/experiments.md) | 57,344 simulated trials, two baselines and a deliberately misspecified test |
-| [4. Proof audit](docs/verification.md) | 19 symbolic obligations, four rational enclosures and the boundary of machine verification |
+| [4. Proof audit](docs/verification.md) | 22 symbolic obligations, seven rational enclosures and the boundary of machine verification |
+| [5. Calibrating from silence](docs/calibration.md) | Unknown noise scale, unequal channel variances, a gap-based estimator and 18,432 new trials |
+
+**How much can nine samples of silence tell us?** Using their sample variance as if it were exact drops nominal 95% coverage to 69.5% in the 32-sample example. [Theorem 9](docs/calibration.md) corrects for scale uncertainty with an independent quiet gap. If the two channels have different noise levels, the correction still needs their ratio.
 
 **A useful failure.** At 10 dB in the two-arrival stress test, a single-echo fit picked the designated delay in 410 of 512 trials. Yet the confidence set rejected the entire model in **all 512**. A point estimate alone would have hidden the mismatch.
 
@@ -26,6 +29,7 @@ python -m pip install -r requirements.txt
 python verify.py
 python known_delay.py
 python sweep.py
+python calibration_study.py
 python publish.py
 python -m unittest -v
 ```
@@ -47,6 +51,19 @@ print(time_hull(bands, fs=100))        # seconds, or None on rejection
 ```
 
 The second block starts at the smallest candidate delay. Its length determines the largest delay and must not exceed the smallest delay. This keeps second repeats outside the acquisition window. The included Gaussian quantile routine requires an even second-block length.
+
+## Use the silent gap
+
+```python
+from calibration import from_record
+
+head = [1, 0, -.25, 0]
+gap = [.001, -.001, 0, .0002, .0001]
+repeat_block = [0, .5, 0, -.125, 0, 0]
+print(from_record(head + gap + repeat_block, m=4, d_min=9, d_max=11))
+```
+
+This asks for every compatible pair using the five guaranteed quiet samples to estimate noise variance. The [calibration study](calibration.csv) adds 18,432 simulations, bringing the combined count to 75,776. The two original experiments remain unchanged.
 
 ## Scope and origins
 

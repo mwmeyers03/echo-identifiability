@@ -17,6 +17,9 @@ The verifier introduces symbolic variables over mathematical reals and integers,
 | 13–15 | Global stationary comparison and sign | Constrained endpoint handling and angle choice |
 | 16 | Orthogonality up to scale | Distribution of independent Gaussian combinations |
 | 17–19 | Pulse support, observation horizon and shift cancellation | Translate indexing conventions into delay recovery |
+| 20–22 | Weighted projection, unequal variance budget polynomial and scaled rotation | Construct the F pivot from independent Gaussian samples |
+
+The [calibration extension](calibration.md) checks three more constants. At degrees of freedom (32, 8), (32, 32) and (32, 128), the upper 5% quantiles are approximately 3.070326, 1.804482 and 1.534095. The program converts the full floating result to a rational, evaluates exact binomial sums at that value ±10⁻¹⁰ and requires them to bracket 1/20. Monotonicity gives the enclosure.
 
 The decision proof for adaptive sampling, the probability arguments, convergence, calculus and all real-world modeling judgments are written proofs. This is a partial mechanization. No proof assistant has checked the full manuscript or floating-point implementation.
 

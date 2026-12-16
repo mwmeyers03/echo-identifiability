@@ -16,6 +16,8 @@ jobs:
       - run: python -m unittest -v
       - run: python known_delay.py
       - run: python sweep.py
+      - run: python calibration_study.py
+      - run: git diff --exit-code -- calibration.csv
       - run: python publish.py
       - run: python -m unittest -v
       - run: git diff --exit-code -- explorer.js
